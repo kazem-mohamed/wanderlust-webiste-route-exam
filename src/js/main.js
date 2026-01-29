@@ -486,20 +486,60 @@ class DashboardController {
       
       if (timeElement && settings.timezone) {
         try {
-          // Get current time in the country's timezone
-          const now = new Date();
-          const timeString = now.toLocaleTimeString('en-US', {
-            timeZone: settings.timezone,
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: true
-          });
+          // Check if timezone is in UTC offset format (e.g., "UTC-12:00", "UTC+05:30")
+          const isUTCOffset = settings.timezone.startsWith('UTC');
           
-          timeElement.textContent = timeString;
+          if (isUTCOffset) {
+            // For UTC offset timezones, calculate time manually
+            const now = new Date();
+            
+            // Extract offset from string like "UTC-12:00" or "UTC+05:30"
+            const offsetMatch = settings.timezone.match(/UTC([+-]\d{1,2}):?(\d{2})?/);
+            
+            if (offsetMatch) {
+              const hours = parseInt(offsetMatch[1]);
+              const minutes = parseInt(offsetMatch[2] || '0');
+              const totalOffsetMinutes = hours * 60 + (hours >= 0 ? minutes : -minutes);
+              
+              // Get UTC time and apply offset
+              const utcTime = now.getTime() + (now.getTimezoneOffset() * 60000);
+              const targetTime = new Date(utcTime + (totalOffsetMinutes * 60000));
+              
+              const timeString = targetTime.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+              });
+              
+              timeElement.textContent = timeString;
+            } else {
+              // Fallback to UTC
+              const timeString = now.toLocaleTimeString('en-US', {
+                timeZone: 'UTC',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+              });
+              timeElement.textContent = timeString;
+            }
+          } else {
+            // Use the IANA timezone directly
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', {
+              timeZone: settings.timezone,
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              hour12: true
+            });
+            
+            timeElement.textContent = timeString;
+          }
         } catch (error) {
           console.error('Error displaying time:', error);
-          // Fallback to default display
+          // Fallback to local time
           timeElement.textContent = new Date().toLocaleTimeString('en-US', {
             hour: '2-digit',
             minute: '2-digit',
